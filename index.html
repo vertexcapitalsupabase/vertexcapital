@@ -1,0 +1,1100 @@
+<!DOCTYPE html>
+<html lang="es" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vertex Capital | Inversiones Inteligentes</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@200;400;600;700;900&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        base: '#060d09',
+                        surface: '#0c1810',
+                        surfaceAlt: '#101f16',
+                        accent: '#00e4a0',
+                        accentDark: '#00b87f',
+                        gold: '#f5c842',
+                        goldDark: '#d4a832',
+                        muted: '#5e8a6e',
+                        border: '#183025',
+                        danger: '#ff4d6a',
+                    },
+                    fontFamily: {
+                        display: ['Outfit', 'sans-serif'],
+                        body: ['DM Sans', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'DM Sans', sans-serif; background: #060d09; color: #e4ede7; overflow-x: hidden; }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #0c1810; }
+        ::-webkit-scrollbar-thumb { background: #183025; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #00e4a0; }
+        .view { display: none; min-height: 100vh; }
+        .view.active { display: block; }
+        #heroCanvas { position: absolute; inset: 0; z-index: 0; }
+        .glow-accent { box-shadow: 0 0 30px rgba(0,228,160,0.15), 0 0 60px rgba(0,228,160,0.05); }
+        .glow-gold { box-shadow: 0 0 30px rgba(245,200,66,0.15), 0 0 60px rgba(245,200,66,0.05); }
+        .gradient-border { position: relative; background: #0c1810; border-radius: 16px; }
+        .gradient-border::before { content: ''; position: absolute; inset: -1px; border-radius: 17px; background: linear-gradient(135deg, #00e4a0, transparent 50%, #f5c842); z-index: -1; opacity: 0; transition: opacity 0.4s; }
+        .gradient-border:hover::before { opacity: 1; }
+        .card-hover { transition: transform 0.3s ease, box-shadow 0.3s ease; }
+        .card-hover:hover { transform: translateY(-4px); box-shadow: 0 12px 40px rgba(0,228,160,0.1); }
+        .bg-grid { background-image: linear-gradient(rgba(0,228,160,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(0,228,160,0.03) 1px, transparent 1px); background-size: 60px 60px; }
+        @keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(40px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .animate-float { animation: float 6s ease-in-out infinite; }
+        .animate-slide-up { animation: slideUp 0.7s ease-out forwards; }
+        .shimmer-btn { background: linear-gradient(110deg, #00e4a0 0%, #00e4a0 40%, #5dffc8 50%, #00e4a0 60%, #00e4a0 100%); background-size: 200% 100%; animation: shimmer 3s ease-in-out infinite; }
+        .stat-value { font-variant-numeric: tabular-nums; }
+        .plan-popular { position: relative; overflow: visible; }
+        .plan-popular::after { content: 'MAS POPULAR'; position: absolute; top: -12px; left: 50%; transform: translateX(-50%); background: linear-gradient(135deg, #f5c842, #d4a832); color: #060d09; font-family: 'Outfit', sans-serif; font-weight: 700; font-size: 11px; letter-spacing: 1px; padding: 4px 16px; border-radius: 20px; }
+        .auth-left { background: linear-gradient(160deg, #0c1810 0%, #0a2218 50%, #0d1a13 100%); position: relative; overflow: hidden; }
+        .auth-left::before { content: ''; position: absolute; width: 400px; height: 400px; background: radial-gradient(circle, rgba(0,228,160,0.12), transparent 70%); top: 20%; left: -100px; border-radius: 50%; }
+        .auth-left::after { content: ''; position: absolute; width: 300px; height: 300px; background: radial-gradient(circle, rgba(245,200,66,0.08), transparent 70%); bottom: 10%; right: -80px; border-radius: 50%; }
+        .form-input { background: #0a1a11; border: 1px solid #183025; border-radius: 10px; padding: 12px 16px 12px 44px; color: #e4ede7; font-size: 15px; width: 100%; transition: border-color 0.3s, box-shadow 0.3s; outline: none; font-family: 'DM Sans', sans-serif; }
+        .form-input:focus { border-color: #00e4a0; box-shadow: 0 0 0 3px rgba(0,228,160,0.1); }
+        .form-input::placeholder { color: #3d6b50; }
+        .sidebar-link { display: flex; align-items: center; gap: 12px; padding: 11px 16px; border-radius: 10px; color: #5e8a6e; font-size: 14px; font-weight: 500; transition: all 0.2s; cursor: pointer; }
+        .sidebar-link:hover { color: #e4ede7; background: rgba(0,228,160,0.05); }
+        .sidebar-link.active { color: #00e4a0; background: rgba(0,228,160,0.1); }
+        .sidebar-link i { width: 20px; text-align: center; font-size: 16px; }
+        .toast { position: fixed; bottom: 24px; right: 24px; padding: 14px 24px; border-radius: 12px; font-size: 14px; font-weight: 500; z-index: 9999; transform: translateY(100px); opacity: 0; transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); max-width: 400px; }
+        .toast.show { transform: translateY(0); opacity: 1; }
+        .toast-success { background: #0d2a1a; border: 1px solid #00e4a0; color: #00e4a0; }
+        .toast-error { background: #2a0d15; border: 1px solid #ff4d6a; color: #ff4d6a; }
+        .tab-active { color: #00e4a0 !important; border-bottom: 2px solid #00e4a0; }
+        .inv-table th { color: #5e8a6e; font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; }
+        .inv-table td { font-size: 14px; }
+        .inv-table tr { border-bottom: 1px solid #12261a; transition: background 0.2s; }
+        .inv-table tbody tr:hover { background: rgba(0,228,160,0.03); }
+        .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(4px); z-index: 100; display: none; align-items: center; justify-content: center; }
+        .modal-overlay.show { display: flex; }
+        @media (max-width: 1023px) { .dash-sidebar { transform: translateX(-100%); position: fixed; z-index: 50; } .dash-sidebar.open { transform: translateX(0); } }
+        .reveal { opacity: 0; transform: translateY(30px); transition: all 0.6s ease; }
+        .reveal.visible { opacity: 1; transform: translateY(0); }
+        .spinner { width: 18px; height: 18px; border: 2px solid rgba(0,0,0,0.2); border-top-color: #060d09; border-radius: 50%; animation: spin 0.6s linear infinite; display: inline-block; }
+        .skeleton { background: linear-gradient(90deg, #12261a 25%, #183025 50%, #12261a 75%); background-size: 200% 100%; animation: shimmer 1.5s infinite; border-radius: 8px; }
+        @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
+    </style>
+</head>
+<body>
+
+<!-- Toast -->
+<div id="toast" class="toast toast-success"><i class="fa-solid fa-check-circle mr-2"></i><span id="toastMsg"></span></div>
+
+<!-- ============ LANDING PAGE ============ -->
+<div id="viewLanding" class="view active">
+    <nav id="landingNav" class="fixed top-0 left-0 right-0 z-50 transition-all duration-300" style="background:transparent;">
+        <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+            <a href="#" onclick="showView('landing')" class="flex items-center gap-2">
+                <div class="w-9 h-9 rounded-lg bg-accent flex items-center justify-center"><i class="fa-solid fa-chart-line text-sm text-white"></i></div>
+                <span class="font-display font-bold text-xl text-white">Vertex<span class="text-accent">Capital</span></span>
+            </a>
+            <div class="hidden md:flex items-center gap-8">
+                <a href="#features" class="text-muted hover:text-white transition text-sm font-medium">Ventajas</a>
+                <a href="#plans" class="text-muted hover:text-white transition text-sm font-medium">Planes</a>
+                <a href="#how" class="text-muted hover:text-white transition text-sm font-medium">Como Funciona</a>
+                <a href="#testimonials" class="text-muted hover:text-white transition text-sm font-medium">Testimonios</a>
+            </div>
+            <div class="flex items-center gap-3">
+                <button onclick="showView('auth')" class="hidden sm:block text-sm text-muted hover:text-white transition font-medium px-4 py-2">Iniciar Sesion</button>
+                <button onclick="showView('auth'); switchAuthTab('register')" class="shimmer-btn text-base text-sm font-bold px-5 py-2.5 rounded-xl transition">Registrarse</button>
+                <button onclick="toggleMobileMenu()" class="md:hidden text-muted hover:text-white ml-2"><i class="fa-solid fa-bars text-xl"></i></button>
+            </div>
+        </div>
+        <div id="mobileMenu" class="hidden md:hidden bg-surface border-t border-border px-6 py-4">
+            <a href="#features" class="block py-2 text-muted hover:text-white text-sm" onclick="toggleMobileMenu()">Ventajas</a>
+            <a href="#plans" class="block py-2 text-muted hover:text-white text-sm" onclick="toggleMobileMenu()">Planes</a>
+            <a href="#how" class="block py-2 text-muted hover:text-white text-sm" onclick="toggleMobileMenu()">Como Funciona</a>
+            <a href="#testimonials" class="block py-2 text-muted hover:text-white text-sm" onclick="toggleMobileMenu()">Testimonios</a>
+            <button onclick="showView('auth'); toggleMobileMenu()" class="mt-3 w-full shimmer-btn text-base text-sm font-bold px-5 py-2.5 rounded-xl">Registrarse</button>
+        </div>
+    </nav>
+
+    <!-- Hero -->
+    <section class="relative min-h-screen flex items-center bg-grid overflow-hidden">
+        <canvas id="heroCanvas"></canvas>
+        <div class="absolute top-1/4 right-1/4 w-96 h-96 bg-accent/5 rounded-full blur-3xl animate-float"></div>
+        <div class="absolute bottom-1/4 left-1/6 w-72 h-72 bg-gold/5 rounded-full blur-3xl animate-float" style="animation-delay:-3s"></div>
+        <div class="relative z-10 max-w-7xl mx-auto px-6 pt-28 pb-16 w-full">
+            <div class="max-w-3xl">
+                <div class="inline-flex items-center gap-2 bg-accent/10 border border-accent/20 rounded-full px-4 py-1.5 mb-8 animate-slide-up">
+                    <span class="w-2 h-2 rounded-full bg-accent animate-pulse"></span>
+                    <span class="text-accent text-sm font-medium">Plataforma activa — +2,400 inversores online</span>
+                </div>
+                <h1 class="font-display font-black text-5xl sm:text-6xl lg:text-7xl leading-[1.05] text-white mb-6 animate-slide-up" style="animation-delay:0.1s">
+                    Haz crecer tu <br>
+                    <span class="text-transparent bg-clip-text bg-gradient-to-r from-accent to-emerald-300">dinero de forma</span><br>
+                    inteligente
+                </h1>
+                <p class="text-muted text-lg sm:text-xl leading-relaxed max-w-xl mb-10 animate-slide-up" style="animation-delay:0.2s">
+                    Invierte en fondos diversificados con rendimientos reales. Desde $500 USD, con retiradas disponibles en cualquier momento.
+                </p>
+                <div class="flex flex-wrap gap-4 animate-slide-up" style="animation-delay:0.3s">
+                    <button onclick="showView('auth'); switchAuthTab('register')" class="shimmer-btn text-base font-bold px-8 py-4 rounded-2xl text-lg transition hover:scale-[1.02]">
+                        Empezar a invertir <i class="fa-solid fa-arrow-right ml-2"></i>
+                    </button>
+                    <a href="#how" class="flex items-center gap-3 border border-border hover:border-accent/40 text-white px-8 py-4 rounded-2xl text-lg font-medium transition hover:bg-accent/5">
+                        <div class="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center"><i class="fa-solid fa-play text-accent text-sm ml-0.5"></i></div>
+                        Ver como funciona
+                    </a>
+                </div>
+            </div>
+            <div class="hidden xl:block absolute right-8 top-1/2 -translate-y-1/2 w-80 animate-float" style="animation-delay:-2s">
+                <div class="bg-surface/90 backdrop-blur-xl border border-border rounded-2xl p-6 glow-accent">
+                    <div class="flex items-center justify-between mb-4">
+                        <span class="text-muted text-sm">Portafolio Total</span>
+                        <span class="text-xs bg-accent/10 text-accent px-2 py-0.5 rounded-full">+18.4%</span>
+                    </div>
+                    <div class="font-display font-bold text-3xl text-white mb-4">$47,852<span class="text-xl">.30</span></div>
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between"><div class="flex items-center gap-2"><div class="w-2 h-2 rounded-full bg-accent"></div><span class="text-sm text-white/80">Tech Growth</span></div><span class="text-sm text-accent">+12.4%</span></div>
+                        <div class="flex items-center justify-between"><div class="flex items-center gap-2"><div class="w-2 h-2 rounded-full bg-gold"></div><span class="text-sm text-white/80">Bonos AA+</span></div><span class="text-sm text-accent">+5.2%</span></div>
+                        <div class="flex items-center justify-between"><div class="flex items-center gap-2"><div class="w-2 h-2 rounded-full bg-sky-400"></div><span class="text-sm text-white/80">ETF Global</span></div><span class="text-sm text-accent">+8.7%</span></div>
+                    </div>
+                    <div class="mt-4 h-16"><canvas id="miniChart"></canvas></div>
+                </div>
+            </div>
+        </div>
+        <div class="absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 animate-bounce">
+            <span class="text-muted text-xs">Descubre mas</span>
+            <i class="fa-solid fa-chevron-down text-accent text-sm"></i>
+        </div>
+    </section>
+
+    <!-- Stats Bar -->
+    <section class="border-y border-border bg-surface/50 backdrop-blur-sm" id="statsSection">
+        <div class="max-w-7xl mx-auto px-6 py-8 grid grid-cols-2 md:grid-cols-4 gap-8">
+            <div class="text-center"><div class="font-display font-bold text-3xl sm:text-4xl text-white stat-value" data-target="12400">0</div><div class="text-muted text-sm mt-1">Inversores activos</div></div>
+            <div class="text-center"><div class="font-display font-bold text-3xl sm:text-4xl text-white">$<span class="stat-value" data-target="58">0</span>M</div><div class="text-muted text-sm mt-1">Capital gestionado</div></div>
+            <div class="text-center"><div class="font-display font-bold text-3xl sm:text-4xl text-accent stat-value" data-target="18">0</div><div class="text-muted text-sm mt-1">% Rendimiento promedio</div></div>
+            <div class="text-center"><div class="font-display font-bold text-3xl sm:text-4xl text-gold stat-value" data-target="99">0</div><div class="text-muted text-sm mt-1">% Retiradas exitosas</div></div>
+        </div>
+    </section>
+
+    <!-- Features -->
+    <section id="features" class="py-24 bg-grid relative">
+        <div class="max-w-7xl mx-auto px-6">
+            <div class="text-center mb-16 reveal">
+                <span class="text-accent text-sm font-semibold tracking-wider uppercase">Por que VertexCapital</span>
+                <h2 class="font-display font-bold text-4xl sm:text-5xl text-white mt-3">Inversiones que funcionan</h2>
+                <p class="text-muted text-lg mt-4 max-w-2xl mx-auto">Combinamos tecnologia avanzada con estrategias probadas para maximizar tu rendimiento.</p>
+            </div>
+            <div class="grid md:grid-cols-3 gap-6">
+                <div class="gradient-border card-hover p-8 reveal" style="transition-delay:0.1s"><div class="w-14 h-14 rounded-2xl bg-accent/10 flex items-center justify-center mb-6"><i class="fa-solid fa-shield-halved text-accent text-xl"></i></div><h3 class="font-display font-bold text-xl text-white mb-3">Seguridad Total</h3><p class="text-muted leading-relaxed">Tus funds protegidos con encriptacion AES-256 y auditorias trimestrales independientes.</p></div>
+                <div class="gradient-border card-hover p-8 reveal" style="transition-delay:0.2s"><div class="w-14 h-14 rounded-2xl bg-gold/10 flex items-center justify-center mb-6"><i class="fa-solid fa-coins text-gold text-xl"></i></div><h3 class="font-display font-bold text-xl text-white mb-3">Retiros Instantaneos</h3><p class="text-muted leading-relaxed">Retira tus ganancias cuando quieras. Procesamiento en menos de 24 horas.</p></div>
+                <div class="gradient-border card-hover p-8 reveal" style="transition-delay:0.3s"><div class="w-14 h-14 rounded-2xl bg-sky-400/10 flex items-center justify-center mb-6"><i class="fa-solid fa-robot text-sky-400 text-xl"></i></div><h3 class="font-display font-bold text-xl text-white mb-3">IA Adaptativa</h3><p class="text-muted leading-relaxed">Algoritmos que analizan mas de 10,000 datos de mercado en tiempo real.</p></div>
+                <div class="gradient-border card-hover p-8 reveal" style="transition-delay:0.4s"><div class="w-14 h-14 rounded-2xl bg-rose-400/10 flex items-center justify-center mb-6"><i class="fa-solid fa-chart-pie text-rose-400 text-xl"></i></div><h3 class="font-display font-bold text-xl text-white mb-3">Diversificacion Auto</h3><p class="text-muted leading-relaxed">Tu inversion se distribuye automaticamente entre multiples activos.</p></div>
+                <div class="gradient-border card-hover p-8 reveal" style="transition-delay:0.5s"><div class="w-14 h-14 rounded-2xl bg-violet-400/10 flex items-center justify-center mb-6"><i class="fa-solid fa-users text-violet-400 text-xl"></i></div><h3 class="font-display font-bold text-xl text-white mb-3">Comunidad Exclusiva</h3><p class="text-muted leading-relaxed">Accede a webinars semanales con expertos financieros y analisis de mercado.</p></div>
+                <div class="gradient-border card-hover p-8 reveal" style="transition-delay:0.6s"><div class="w-14 h-14 rounded-2xl bg-amber-400/10 flex items-center justify-center mb-6"><i class="fa-solid fa-headset text-amber-400 text-xl"></i></div><h3 class="font-display font-bold text-xl text-white mb-3">Soporte 24/7</h3><p class="text-muted leading-relaxed">Equipo disponible las 24 horas via chat, email y telefono.</p></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Plans -->
+    <section id="plans" class="py-24 relative">
+        <div class="absolute inset-0 bg-gradient-to-b from-base via-surface/30 to-base"></div>
+        <div class="max-w-7xl mx-auto px-6 relative z-10">
+            <div class="text-center mb-16 reveal">
+                <span class="text-gold text-sm font-semibold tracking-wider uppercase">Planes de Inversion</span>
+                <h2 class="font-display font-bold text-4xl sm:text-5xl text-white mt-3">Elige tu nivel</h2>
+            </div>
+            <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                <div class="gradient-border card-hover p-7 reveal" style="transition-delay:0.1s"><div class="text-muted text-sm font-semibold uppercase tracking-wider mb-2">Starter</div><div class="font-display font-bold text-4xl text-white mb-1">$500</div><div class="text-muted text-sm mb-6">Inversion minima</div><div class="flex items-center gap-2 mb-6"><span class="font-display font-bold text-2xl text-accent">8%</span><span class="text-muted text-sm">rendimiento anual</span></div><ul class="space-y-3 mb-8"><li class="flex items-center gap-2 text-sm text-white/80"><i class="fa-solid fa-check text-accent text-xs"></i>1 fondo de inversion</li><li class="flex items-center gap-2 text-sm text-white/80"><i class="fa-solid fa-check text-accent text-xs"></i>Retiros mensuales</li><li class="flex items-center gap-2 text-sm text-white/80"><i class="fa-solid fa-check text-accent text-xs"></i>Reportes basicos</li><li class="flex items-center gap-2 text-sm text-white/40"><i class="fa-solid fa-xmark text-xs"></i>Asesor personal</li></ul><button onclick="showView('auth'); switchAuthTab('register')" class="w-full border border-accent/30 text-accent hover:bg-accent/10 font-semibold py-3 rounded-xl transition text-sm">Comenzar ahora</button></div>
+                <div class="gradient-border card-hover p-7 plan-popular reveal" style="transition-delay:0.2s; border:1px solid #00e4a030;"><div class="text-accent text-sm font-semibold uppercase tracking-wider mb-2">Growth</div><div class="font-display font-bold text-4xl text-white mb-1">$5,000</div><div class="text-muted text-sm mb-6">Inversion minima</div><div class="flex items-center gap-2 mb-6"><span class="font-display font-bold text-2xl text-accent">12%</span><span class="text-muted text-sm">rendimiento anual</span></div><ul class="space-y-3 mb-8"><li class="flex items-center gap-2 text-sm text-white/80"><i class="fa-solid fa-check text-accent text-xs"></i>3 fondos de inversion</li><li class="flex items-center gap-2 text-sm text-white/80"><i class="fa-solid fa-check text-accent text-xs"></i>Retiros quincenales</li><li class="flex items-center gap-2 text-sm text-white/80"><i class="fa-solid fa-check text-accent text-xs"></i>Reportes avanzados</li><li class="flex items-center gap-2 text-sm text-white/80"><i class="fa-solid fa-check text-accent text-xs"></i>Soporte prioritario</li></ul><button onclick="showView('auth'); switchAuthTab('register')" class="w-full shimmer-btn text-base font-bold py-3 rounded-xl transition text-sm">Comenzar ahora</button></div>
+                <div class="gradient-border card-hover p-7 reveal" style="transition-delay:0.3s"><div class="text-gold text-sm font-semibold uppercase tracking-wider mb-2">Premium</div><div class="font-display font-bold text-4xl text-white mb-1">$25,000</div><div class="text-muted text-sm mb-6">Inversion minima</div><div class="flex items-center gap-2 mb-6"><span class="font-display font-bold text-2xl text-gold">18%</span><span class="text-muted text-sm">rendimiento anual</span></div><ul class="space-y-3 mb-8"><li class="flex items-center gap-2 text-sm text-white/80"><i class="fa-solid fa-check text-gold text-xs"></i>Todos los fondos</li><li class="flex items-center gap-2 text-sm text-white/80"><i class="fa-solid fa-check text-gold text-xs"></i>Retiros ilimitados</li><li class="flex items-center gap-2 text-sm text-white/80"><i class="fa-solid fa-check text-gold text-xs"></i>Asesor personal</li><li class="flex items-center gap-2 text-sm text-white/80"><i class="fa-solid fa-check text-gold text-xs"></i>Analisis IA personalizado</li></ul><button onclick="showView('auth'); switchAuthTab('register')" class="w-full border border-gold/30 text-gold hover:bg-gold/10 font-semibold py-3 rounded-xl transition text-sm">Comenzar ahora</button></div>
+                <div class="gradient-border card-hover p-7 reveal" style="transition-delay:0.4s; border:1px solid #f5c84220;"><div class="text-gold text-sm font-semibold uppercase tracking-wider mb-2">Elite</div><div class="font-display font-bold text-4xl text-white mb-1">$100,000</div><div class="text-muted text-sm mb-6">Inversion minima</div><div class="flex items-center gap-2 mb-6"><span class="font-display font-bold text-2xl text-gold">25%</span><span class="text-muted text-sm">rendimiento anual</span></div><ul class="space-y-3 mb-8"><li class="flex items-center gap-2 text-sm text-white/80"><i class="fa-solid fa-check text-gold text-xs"></i>Fondos exclusivos</li><li class="flex items-center gap-2 text-sm text-white/80"><i class="fa-solid fa-check text-gold text-xs"></i>Retiros instantaneos</li><li class="flex items-center gap-2 text-sm text-white/80"><i class="fa-solid fa-check text-gold text-xs"></i>Asesor dedicado 24/7</li><li class="flex items-center gap-2 text-sm text-white/80"><i class="fa-solid fa-check text-gold text-xs"></i>Eventos presenciales</li></ul><button onclick="showView('auth'); switchAuthTab('register')" class="w-full bg-gradient-to-r from-gold to-goldDark text-base font-bold py-3 rounded-xl transition text-sm hover:scale-[1.02]">Contactar asesor</button></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- How it works -->
+    <section id="how" class="py-24 bg-grid relative">
+        <div class="max-w-7xl mx-auto px-6">
+            <div class="text-center mb-16 reveal"><span class="text-accent text-sm font-semibold tracking-wider uppercase">Proceso Simple</span><h2 class="font-display font-bold text-4xl sm:text-5xl text-white mt-3">Como funciona</h2></div>
+            <div class="grid md:grid-cols-4 gap-8 relative">
+                <div class="hidden md:block absolute top-12 left-[12.5%] right-[12.5%] h-px bg-gradient-to-r from-accent/0 via-accent/30 to-accent/0"></div>
+                <div class="text-center reveal" style="transition-delay:0.1s"><div class="w-24 h-24 rounded-full bg-surface border border-accent/20 flex items-center justify-center mx-auto mb-6 relative z-10"><i class="fa-solid fa-user-plus text-accent text-2xl"></i></div><div class="text-accent font-display font-bold text-sm mb-2">PASO 01</div><h3 class="font-display font-bold text-lg text-white mb-2">Crea tu cuenta</h3><p class="text-muted text-sm">Registro en 2 minutos.</p></div>
+                <div class="text-center reveal" style="transition-delay:0.2s"><div class="w-24 h-24 rounded-full bg-surface border border-accent/20 flex items-center justify-center mx-auto mb-6 relative z-10"><i class="fa-solid fa-wallet text-accent text-2xl"></i></div><div class="text-accent font-display font-bold text-sm mb-2">PASO 02</div><h3 class="font-display font-bold text-lg text-white mb-2">Deposita fondos</h3><p class="text-muted text-sm">Sin comisiones de deposito.</p></div>
+                <div class="text-center reveal" style="transition-delay:0.3s"><div class="w-24 h-24 rounded-full bg-surface border border-accent/20 flex items-center justify-center mx-auto mb-6 relative z-10"><i class="fa-solid fa-chart-line text-accent text-2xl"></i></div><div class="text-accent font-display font-bold text-sm mb-2">PASO 03</div><h3 class="font-display font-bold text-lg text-white mb-2">Elige tu plan</h3><p class="text-muted text-sm">Segun tus objetivos.</p></div>
+                <div class="text-center reveal" style="transition-delay:0.4s"><div class="w-24 h-24 rounded-full bg-surface border border-gold/20 flex items-center justify-center mx-auto mb-6 relative z-10"><i class="fa-solid fa-money-bill-trend-up text-gold text-2xl"></i></div><div class="text-gold font-display font-bold text-sm mb-2">PASO 04</div><h3 class="font-display font-bold text-lg text-white mb-2">Gana rendimiento</h3><p class="text-muted text-sm">Retira sin penalizaciones.</p></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Testimonials -->
+    <section id="testimonials" class="py-24 relative">
+        <div class="absolute inset-0 bg-gradient-to-b from-base via-surface/20 to-base"></div>
+        <div class="max-w-7xl mx-auto px-6 relative z-10">
+            <div class="text-center mb-16 reveal"><span class="text-gold text-sm font-semibold tracking-wider uppercase">Testimonios</span><h2 class="font-display font-bold text-4xl sm:text-5xl text-white mt-3">Lo que dicen nuestros inversores</h2></div>
+            <div class="grid md:grid-cols-3 gap-6">
+                <div class="gradient-border card-hover p-8 reveal" style="transition-delay:0.1s"><div class="flex items-center gap-1 mb-4"><i class="fa-solid fa-star text-gold text-sm"></i><i class="fa-solid fa-star text-gold text-sm"></i><i class="fa-solid fa-star text-gold text-sm"></i><i class="fa-solid fa-star text-gold text-sm"></i><i class="fa-solid fa-star text-gold text-sm"></i></div><p class="text-white/80 leading-relaxed mb-6">"Llevo 8 meses con el plan Growth y los rendimientos superaron mis expectativas. El retiro es rapido."</p><div class="flex items-center gap-3"><img src="https://picsum.photos/seed/inv1/48/48.jpg" alt="" class="w-11 h-11 rounded-full object-cover"><div><div class="text-white font-semibold text-sm">Carlos Mendoza</div><div class="text-muted text-xs">Growth — Mexico</div></div></div></div>
+                <div class="gradient-border card-hover p-8 reveal" style="transition-delay:0.2s"><div class="flex items-center gap-1 mb-4"><i class="fa-solid fa-star text-gold text-sm"></i><i class="fa-solid fa-star text-gold text-sm"></i><i class="fa-solid fa-star text-gold text-sm"></i><i class="fa-solid fa-star text-gold text-sm"></i><i class="fa-solid fa-star text-gold text-sm"></i></div><p class="text-white/80 leading-relaxed mb-6">"Busco plataformas confiables. VertexCapital me da transparencia total y mi asesor personal es excepcional."</p><div class="flex items-center gap-3"><img src="https://picsum.photos/seed/inv2/48/48.jpg" alt="" class="w-11 h-11 rounded-full object-cover"><div><div class="text-white font-semibold text-sm">Ana Lucia Ramos</div><div class="text-muted text-xs">Premium — Colombia</div></div></div></div>
+                <div class="gradient-border card-hover p-8 reveal" style="transition-delay:0.3s"><div class="flex items-center gap-1 mb-4"><i class="fa-solid fa-star text-gold text-sm"></i><i class="fa-solid fa-star text-gold text-sm"></i><i class="fa-solid fa-star text-gold text-sm"></i><i class="fa-solid fa-star text-gold text-sm"></i><i class="fa-solid fa-star-half-stroke text-gold text-sm"></i></div><p class="text-white/80 leading-relaxed mb-6">"Empece con $500 y ahora tengo Elite. La diversificacion automatica es genial."</p><div class="flex items-center gap-3"><img src="https://picsum.photos/seed/inv3/48/48.jpg" alt="" class="w-11 h-11 rounded-full object-cover"><div><div class="text-white font-semibold text-sm">Diego Rodriguez</div><div class="text-muted text-xs">Elite — Argentina</div></div></div></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- CTA -->
+    <section class="py-24 relative overflow-hidden">
+        <div class="absolute inset-0 bg-gradient-to-r from-accent/5 via-base to-gold/5"></div>
+        <div class="max-w-4xl mx-auto px-6 text-center relative z-10 reveal">
+            <h2 class="font-display font-bold text-4xl sm:text-5xl text-white mb-6">Tu dinero deberia trabajar para ti</h2>
+            <p class="text-muted text-lg mb-10 max-w-2xl mx-auto">Unete a mas de 12,000 inversores que ya estan generando rendimientos reales.</p>
+            <button onclick="showView('auth'); switchAuthTab('register')" class="shimmer-btn text-base font-bold px-10 py-4 rounded-2xl text-lg transition hover:scale-[1.03]">Crear mi cuenta gratis <i class="fa-solid fa-arrow-right ml-2"></i></button>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="border-t border-border py-12">
+        <div class="max-w-7xl mx-auto px-6">
+            <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-10 mb-10">
+                <div><div class="flex items-center gap-2 mb-4"><div class="w-8 h-8 rounded-lg bg-accent flex items-center justify-center"><i class="fa-solid fa-chart-line text-sm text-white"></i></div><span class="font-display font-bold text-lg text-white">Vertex<span class="text-accent">Capital</span></span></div><p class="text-muted text-sm leading-relaxed">Plataforma de inversiones inteligentes con tecnologia de vanguardia.</p></div>
+                <div><h4 class="font-display font-semibold text-white mb-4">Plataforma</h4><ul class="space-y-2"><li><a href="#plans" class="text-muted text-sm hover:text-accent transition">Planes</a></li><li><a href="#features" class="text-muted text-sm hover:text-accent transition">Ventajas</a></li><li><a href="#how" class="text-muted text-sm hover:text-accent transition">Como funciona</a></li></ul></div>
+                <div><h4 class="font-display font-semibold text-white mb-4">Soporte</h4><ul class="space-y-2"><li><a href="#" class="text-muted text-sm hover:text-accent transition">Centro de ayuda</a></li><li><a href="#" class="text-muted text-sm hover:text-accent transition">Contacto</a></li><li><a href="#" class="text-muted text-sm hover:text-accent transition">Preguntas frecuentes</a></li></ul></div>
+                <div><h4 class="font-display font-semibold text-white mb-4">Legal</h4><ul class="space-y-2"><li><a href="#" class="text-muted text-sm hover:text-accent transition">Terminos de uso</a></li><li><a href="#" class="text-muted text-sm hover:text-accent transition">Privacidad</a></li><li><a href="#" class="text-muted text-sm hover:text-accent transition">Riesgos</a></li></ul></div>
+            </div>
+            <div class="border-t border-border pt-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+                <p class="text-muted/60 text-sm">2025 VertexCapital. Todos los derechos reservados.</p>
+                <div class="flex items-center gap-4">
+                    <a href="#" class="w-9 h-9 rounded-lg bg-surface flex items-center justify-center text-muted hover:text-accent hover:bg-accent/10 transition"><i class="fa-brands fa-x-twitter text-sm"></i></a>
+                    <a href="#" class="w-9 h-9 rounded-lg bg-surface flex items-center justify-center text-muted hover:text-accent hover:bg-accent/10 transition"><i class="fa-brands fa-telegram text-sm"></i></a>
+                    <a href="#" class="w-9 h-9 rounded-lg bg-surface flex items-center justify-center text-muted hover:text-accent hover:bg-accent/10 transition"><i class="fa-brands fa-instagram text-sm"></i></a>
+                </div>
+            </div>
+        </div>
+    </footer>
+</div>
+
+<!-- ============ AUTH PAGE ============ -->
+<div id="viewAuth" class="view">
+    <div class="min-h-screen flex">
+        <div class="auth-left hidden lg:flex lg:w-1/2 flex-col justify-between p-12 relative">
+            <div class="relative z-10">
+                <a href="#" onclick="showView('landing')" class="flex items-center gap-2 mb-16"><div class="w-9 h-9 rounded-lg bg-accent flex items-center justify-center"><i class="fa-solid fa-chart-line text-sm text-white"></i></div><span class="font-display font-bold text-xl text-white">Vertex<span class="text-accent">Capital</span></span></a>
+                <h2 class="font-display font-bold text-4xl leading-tight text-white mb-6">Invierte con confianza,<br>retira sin complicaciones.</h2>
+                <p class="text-muted leading-relaxed max-w-md">Mas de 12,000 inversores confian en nosotros.</p>
+            </div>
+            <div class="relative z-10 grid grid-cols-2 gap-4 max-w-md">
+                <div class="bg-white/5 backdrop-blur-sm border border-white/10 rounded-xl p-4"><div class="font-display font-bold text-2xl text-accent">$58M+</div><div class="text-muted text-sm mt-1">Capital gestionado</div></div>
+                <div class="bg-white/5 backdrop-blur-sm border border-white/10 rounded-xl p-4"><div class="font-display font-bold text-2xl text-gold">18%</div><div class="text-muted text-sm mt-1">Rendimiento prom.</div></div>
+            </div>
+        </div>
+        <div class="w-full lg:w-1/2 flex items-center justify-center p-6 sm:p-12 bg-base">
+            <div class="w-full max-w-md">
+                <a href="#" onclick="showView('landing')" class="flex items-center gap-2 mb-10 lg:hidden"><div class="w-9 h-9 rounded-lg bg-accent flex items-center justify-center"><i class="fa-solid fa-chart-line text-sm text-white"></i></div><span class="font-display font-bold text-xl text-white">Vertex<span class="text-accent">Capital</span></span></a>
+                <div class="flex gap-8 mb-10 border-b border-border">
+                    <button onclick="switchAuthTab('login')" id="tabLogin" class="pb-3 text-sm font-semibold transition tab-active">Iniciar Sesion</button>
+                    <button onclick="switchAuthTab('register')" id="tabRegister" class="pb-3 text-sm font-semibold text-muted transition hover:text-white">Crear Cuenta</button>
+                </div>
+                <!-- Login -->
+                <form id="formLogin" onsubmit="handleLogin(event)" class="space-y-5">
+                    <div class="relative"><i class="fa-solid fa-envelope absolute left-4 top-1/2 -translate-y-1/2 text-muted text-sm"></i><input type="email" id="loginEmail" class="form-input" placeholder="Correo electronico" required></div>
+                    <div class="relative"><i class="fa-solid fa-lock absolute left-4 top-1/2 -translate-y-1/2 text-muted text-sm"></i><input type="password" id="loginPass" class="form-input" placeholder="Contrasena" required><button type="button" onclick="togglePassword(this)" class="absolute right-4 top-1/2 -translate-y-1/2 text-muted hover:text-white transition"><i class="fa-solid fa-eye text-sm"></i></button></div>
+                    <div class="flex items-center justify-between"><label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" class="w-4 h-4 rounded accent-accent bg-surface border-border"><span class="text-muted text-sm">Recordarme</span></label><a href="#" class="text-accent text-sm hover:underline">Olvide mi contrasena</a></div>
+                    <button type="submit" id="loginBtn" class="w-full shimmer-btn text-base font-bold py-3.5 rounded-xl transition hover:scale-[1.01]">Iniciar Sesion</button>
+                </form>
+                <!-- Register -->
+                <form id="formRegister" onsubmit="handleRegister(event)" class="space-y-5 hidden">
+                    <div class="relative"><i class="fa-solid fa-user absolute left-4 top-1/2 -translate-y-1/2 text-muted text-sm"></i><input type="text" id="regName" class="form-input" placeholder="Nombre completo" required></div>
+                    <div class="relative"><i class="fa-solid fa-envelope absolute left-4 top-1/2 -translate-y-1/2 text-muted text-sm"></i><input type="email" id="regEmail" class="form-input" placeholder="Correo electronico" required></div>
+                    <div class="relative"><i class="fa-solid fa-phone absolute left-4 top-1/2 -translate-y-1/2 text-muted text-sm"></i><input type="tel" id="regPhone" class="form-input" placeholder="Telefono (opcional)"></div>
+                    <div class="relative"><i class="fa-solid fa-lock absolute left-4 top-1/2 -translate-y-1/2 text-muted text-sm"></i><input type="password" id="regPass" class="form-input" placeholder="Contrasena (min. 8 caracteres)" required minlength="8"><button type="button" onclick="togglePassword(this)" class="absolute right-4 top-1/2 -translate-y-1/2 text-muted hover:text-white transition"><i class="fa-solid fa-eye text-sm"></i></button></div>
+                    <div class="relative"><i class="fa-solid fa-lock absolute left-4 top-1/2 -translate-y-1/2 text-muted text-sm"></i><input type="password" id="regConfirm" class="form-input" placeholder="Confirmar contrasena" required minlength="8"></div>
+                    <div class="flex items-start gap-2"><input type="checkbox" class="w-4 h-4 mt-0.5 rounded accent-accent bg-surface border-border" required><span class="text-muted text-sm">Acepto los <a href="#" class="text-accent hover:underline">Terminos</a> y la <a href="#" class="text-accent hover:underline">Politica de privacidad</a></span></div>
+                    <button type="submit" id="regBtn" class="w-full shimmer-btn text-base font-bold py-3.5 rounded-xl transition hover:scale-[1.01]">Crear mi cuenta</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ============ DASHBOARD ============ -->
+<div id="viewDashboard" class="view">
+    <div class="flex min-h-screen">
+        <aside class="dash-sidebar w-64 bg-surface border-r border-border flex flex-col fixed top-0 left-0 h-full z-40 transition-transform duration-300 lg:translate-x-0">
+            <div class="p-5 border-b border-border"><a href="#" onclick="showView('landing')" class="flex items-center gap-2"><div class="w-8 h-8 rounded-lg bg-accent flex items-center justify-center"><i class="fa-solid fa-chart-line text-sm text-white"></i></div><span class="font-display font-bold text-lg text-white">Vertex<span class="text-accent">C</span></span></a></div>
+            <nav class="flex-1 p-4 space-y-1">
+                <div class="sidebar-link active" data-page="overview" onclick="switchDashPage('overview',this)"><i class="fa-solid fa-grid-2"></i>Panel General</div>
+                <div class="sidebar-link" data-page="investments" onclick="switchDashPage('investments',this)"><i class="fa-solid fa-briefcase"></i>Mis Inversiones</div>
+                <div class="sidebar-link" data-page="deposits" onclick="switchDashPage('deposits',this)"><i class="fa-solid fa-arrow-down-to-line"></i>Depositar</div>
+                <div class="sidebar-link" data-page="withdraw" onclick="switchDashPage('withdraw',this)"><i class="fa-solid fa-arrow-up-from-line"></i>Retirar</div>
+                <div class="sidebar-link" data-page="history" onclick="switchDashPage('history',this)"><i class="fa-solid fa-clock-rotate-left"></i>Historial</div>
+                <div class="sidebar-link" data-page="referrals" onclick="switchDashPage('referrals',this)"><i class="fa-solid fa-user-group"></i>Referidos</div>
+                <div class="sidebar-link" data-page="settings" onclick="switchDashPage('settings',this)"><i class="fa-solid fa-gear"></i>Configuracion</div>
+            </nav>
+            <div class="p-4 border-t border-border"><div class="sidebar-link text-danger hover:!bg-danger/10 hover:!text-danger" onclick="handleLogout()"><i class="fa-solid fa-right-from-bracket"></i>Cerrar Sesion</div></div>
+        </aside>
+        <div class="flex-1 lg:ml-64">
+            <header class="sticky top-0 z-30 bg-base/80 backdrop-blur-xl border-b border-border px-4 sm:px-8 py-4 flex items-center justify-between">
+                <div class="flex items-center gap-4">
+                    <button onclick="toggleDashSidebar()" class="lg:hidden text-muted hover:text-white"><i class="fa-solid fa-bars text-xl"></i></button>
+                    <h1 id="dashTitle" class="font-display font-bold text-lg text-white">Panel General</h1>
+                </div>
+                <div class="flex items-center gap-4">
+                    <button class="relative w-10 h-10 rounded-xl bg-surface flex items-center justify-center text-muted hover:text-white transition"><i class="fa-solid fa-bell"></i><span id="notifBadge" class="absolute -top-1 -right-1 w-4 h-4 bg-accent rounded-full text-[10px] font-bold text-base flex items-center justify-center hidden">0</span></button>
+                    <div class="flex items-center gap-3 pl-4 border-l border-border">
+                        <div id="dashAvatar" class="w-9 h-9 rounded-full bg-accent/20 flex items-center justify-center text-accent font-bold text-sm">--</div>
+                        <div class="hidden sm:block"><div id="dashUserName" class="text-white text-sm font-semibold">Cargando...</div><div id="dashUserPlan" class="text-muted text-xs">--</div></div>
+                    </div>
+                </div>
+            </header>
+            <main class="p-4 sm:p-8">
+                <!-- OVERVIEW -->
+                <div id="pageOverview" class="dash-page">
+                    <div class="grid sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-8">
+                        <div class="bg-surface border border-border rounded-2xl p-5"><div class="flex items-center justify-between mb-3"><span class="text-muted text-sm">Balance Total</span><div class="w-9 h-9 rounded-xl bg-accent/10 flex items-center justify-center"><i class="fa-solid fa-wallet text-accent text-sm"></i></div></div><div id="kpiBalance" class="font-display font-bold text-2xl text-white">$0.00</div><div id="kpiBalanceChange" class="flex items-center gap-1 mt-2"><span class="text-muted text-xs">--</span></div></div>
+                        <div class="bg-surface border border-border rounded-2xl p-5"><div class="flex items-center justify-between mb-3"><span class="text-muted text-sm">Ganancias Totales</span><div class="w-9 h-9 rounded-xl bg-accent/10 flex items-center justify-center"><i class="fa-solid fa-chart-line text-accent text-sm"></i></div></div><div id="kpiEarnings" class="font-display font-bold text-2xl text-accent">+$0.00</div><div id="kpiEarningsPct" class="flex items-center gap-1 mt-2"><span class="text-muted text-xs">--</span></div></div>
+                        <div class="bg-surface border border-border rounded-2xl p-5"><div class="flex items-center justify-between mb-3"><span class="text-muted text-sm">Inversiones Activas</span><div class="w-9 h-9 rounded-xl bg-gold/10 flex items-center justify-center"><i class="fa-solid fa-briefcase text-gold text-sm"></i></div></div><div id="kpiActive" class="font-display font-bold text-2xl text-white">0</div><div id="kpiInvested" class="flex items-center gap-1 mt-2"><span class="text-muted text-xs">--</span></div></div>
+                        <div class="bg-surface border border-border rounded-2xl p-5"><div class="flex items-center justify-between mb-3"><span class="text-muted text-sm">Disponible para Retiro</span><div class="w-9 h-9 rounded-xl bg-sky-400/10 flex items-center justify-center"><i class="fa-solid fa-money-bill-transfer text-sky-400 text-sm"></i></div></div><div id="kpiAvailable" class="font-display font-bold text-2xl text-white">$0.00</div><div class="flex items-center gap-1 mt-2"><span class="text-muted text-xs">Sin penalizacion</span></div></div>
+                    </div>
+                    <div class="grid lg:grid-cols-3 gap-6 mb-8">
+                        <div class="lg:col-span-2 bg-surface border border-border rounded-2xl p-6">
+                            <div class="flex items-center justify-between mb-6"><h3 class="font-display font-semibold text-white">Rendimiento del Portafolio</h3><div class="flex gap-2"><button onclick="updateMainChart('7d')" class="chart-period text-xs px-3 py-1 rounded-lg bg-accent/10 text-accent font-medium" data-period="7d">7D</button><button onclick="updateMainChart('30d')" class="chart-period text-xs px-3 py-1 rounded-lg text-muted hover:text-white transition" data-period="30d">30D</button><button onclick="updateMainChart('90d')" class="chart-period text-xs px-3 py-1 rounded-lg text-muted hover:text-white transition" data-period="90d">90D</button></div></div>
+                            <div class="h-64"><canvas id="mainChart"></canvas></div>
+                        </div>
+                        <div class="bg-surface border border-border rounded-2xl p-6">
+                            <h3 class="font-display font-semibold text-white mb-6">Distribucion de Activos</h3>
+                            <div class="h-52 flex items-center justify-center"><canvas id="doughnutChart"></canvas></div>
+                            <div id="doughnutLegend" class="mt-4 space-y-2"></div>
+                        </div>
+                    </div>
+                    <div class="bg-surface border border-border rounded-2xl p-6">
+                        <div class="flex items-center justify-between mb-6"><h3 class="font-display font-semibold text-white">Inversiones Activas</h3><button onclick="switchDashPage('investments',document.querySelector('[data-page=investments]'))" class="text-accent text-sm hover:underline">Ver todas</button></div>
+                        <div class="overflow-x-auto"><table class="inv-table w-full text-left"><thead><tr class="border-b border-border"><th class="pb-3 pr-4">Fondo</th><th class="pb-3 pr-4">Monto</th><th class="pb-3 pr-4">Rendimiento</th><th class="pb-3 pr-4">Ganancia</th><th class="pb-3 pr-4">Progreso</th><th class="pb-3">Estado</th></tr></thead><tbody id="overviewInvTable"><tr><td colspan="6" class="py-8 text-center text-muted">Cargando inversiones...</td></tr></tbody></table></div>
+                    </div>
+                </div>
+                <!-- INVESTMENTS -->
+                <div id="pageInvestments" class="dash-page hidden">
+                    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-8"><div><h2 class="font-display font-bold text-2xl text-white">Mis Inversiones</h2><p class="text-muted text-sm mt-1">Gestiona todos tus fondos activos</p></div><button onclick="showModal('investModal')" class="shimmer-btn text-base font-semibold px-6 py-2.5 rounded-xl text-sm"><i class="fa-solid fa-plus mr-2"></i>Nueva Inversion</button></div>
+                    <div id="investmentsGrid" class="grid sm:grid-cols-2 xl:grid-cols-3 gap-4"><div class="col-span-full text-center text-muted py-12">Cargando inversiones...</div></div>
+                </div>
+                <!-- DEPOSITS -->
+                <div id="pageDeposits" class="dash-page hidden">
+                    <h2 class="font-display font-bold text-2xl text-white mb-2">Depositar Fondos</h2><p class="text-muted text-sm mb-8">Agrega capital a tu cuenta</p>
+                    <div class="max-w-lg">
+                        <div class="bg-surface border border-border rounded-2xl p-6 mb-6"><div class="text-muted text-sm mb-3">Metodo de deposito</div><div class="grid grid-cols-3 gap-3"><button class="deposit-method border-2 border-accent bg-accent/10 rounded-xl p-4 text-center transition" data-method="bank"><i class="fa-solid fa-building-columns text-accent text-xl mb-2 block"></i><span class="text-white text-xs font-medium">Transferencia</span></button><button class="deposit-method border border-border hover:border-accent/40 rounded-xl p-4 text-center transition" data-method="crypto"><i class="fa-brands fa-bitcoin text-gold text-xl mb-2 block"></i><span class="text-white text-xs font-medium">Cripto</span></button><button class="deposit-method border border-border hover:border-accent/40 rounded-xl p-4 text-center transition" data-method="card"><i class="fa-solid fa-credit-card text-sky-400 text-xl mb-2 block"></i><span class="text-white text-xs font-medium">Tarjeta</span></button></div></div>
+                        <div class="bg-surface border border-border rounded-2xl p-6"><div class="text-muted text-sm mb-3">Monto a depositar</div><div class="relative mb-4"><span class="absolute left-4 top-1/2 -translate-y-1/2 text-muted font-semibold">$</span><input type="number" id="depositAmount" class="form-input pl-8" placeholder="0.00" min="100"></div><div class="flex gap-2 mb-6"><button onclick="document.getElementById('depositAmount').value=500" class="flex-1 border border-border hover:border-accent/30 text-white text-sm py-2 rounded-lg transition">$500</button><button onclick="document.getElementById('depositAmount').value=1000" class="flex-1 border border-border hover:border-accent/30 text-white text-sm py-2 rounded-lg transition">$1,000</button><button onclick="document.getElementById('depositAmount').value=5000" class="flex-1 border border-border hover:border-accent/30 text-white text-sm py-2 rounded-lg transition">$5,000</button><button onclick="document.getElementById('depositAmount').value=10000" class="flex-1 border border-border hover:border-accent/30 text-white text-sm py-2 rounded-lg transition">$10,000</button></div><button onclick="handleDeposit()" id="depositBtn" class="w-full shimmer-btn text-base font-bold py-3.5 rounded-xl transition">Confirmar Deposito</button><p id="depositInfo" class="text-muted/60 text-xs mt-4 text-center">Sin comisiones. Acreditacion en menos de 24 horas.</p></div>
+                    </div>
+                </div>
+                <!-- WITHDRAW -->
+                <div id="pageWithdraw" class="dash-page hidden">
+                    <h2 class="font-display font-bold text-2xl text-white mb-2">Retirar Fondos</h2><p class="text-muted text-sm mb-8">Retira tus ganancias o capital disponible</p>
+                    <div class="max-w-lg">
+                        <div class="bg-surface border border-border rounded-2xl p-5 mb-6 flex items-center justify-between"><div><div class="text-muted text-sm">Disponible para retiro</div><div id="withdrawAvailable" class="font-display font-bold text-2xl text-accent mt-1">$0.00</div></div><div class="w-12 h-12 rounded-full bg-accent/10 flex items-center justify-center"><i class="fa-solid fa-money-bill-wave text-accent text-xl"></i></div></div>
+                        <div class="bg-surface border border-border rounded-2xl p-6"><div class="text-muted text-sm mb-3">Metodo de retiro</div><div class="grid grid-cols-2 gap-3 mb-6"><button class="withdraw-method border-2 border-accent bg-accent/10 rounded-xl p-4 text-center transition"><i class="fa-solid fa-building-columns text-accent text-xl mb-2 block"></i><span class="text-white text-xs font-medium">Cuenta Bancaria</span></button><button class="withdraw-method border border-border hover:border-accent/40 rounded-xl p-4 text-center transition"><i class="fa-brands fa-bitcoin text-gold text-xl mb-2 block"></i><span class="text-white text-xs font-medium">Criptomoneda</span></button></div><div class="relative mb-4"><span class="absolute left-4 top-1/2 -translate-y-1/2 text-muted font-semibold">$</span><input type="number" id="withdrawAmount" class="form-input pl-8" placeholder="0.00" min="50"></div><button onclick="handleWithdraw()" id="withdrawBtn" class="w-full bg-gradient-to-r from-gold to-goldDark text-base font-bold py-3.5 rounded-xl transition hover:scale-[1.01]">Solicitar Retiro</button><p class="text-muted/60 text-xs mt-4 text-center">Procesamiento en 24-48 horas.</p></div>
+                    </div>
+                </div>
+                <!-- HISTORY -->
+                <div id="pageHistory" class="dash-page hidden">
+                    <h2 class="font-display font-bold text-2xl text-white mb-2">Historial de Transacciones</h2><p class="text-muted text-sm mb-8">Registro completo de movimientos</p>
+                    <div class="bg-surface border border-border rounded-2xl overflow-hidden"><div class="overflow-x-auto"><table class="inv-table w-full text-left"><thead><tr class="border-b border-border bg-surfaceAlt/50"><th class="p-4 pr-4">Fecha</th><th class="p-4 pr-4">Tipo</th><th class="p-4 pr-4">Descripcion</th><th class="p-4 pr-4">Monto</th><th class="p-4">Estado</th></tr></thead><tbody id="historyTable"><tr><td colspan="5" class="p-8 text-center text-muted">Cargando transacciones...</td></tr></tbody></table></div></div>
+                </div>
+                <!-- REFERRALS -->
+                <div id="pageReferrals" class="dash-page hidden">
+                    <h2 class="font-display font-bold text-2xl text-white mb-2">Programa de Referidos</h2><p class="text-muted text-sm mb-8">Gana hasta 5% de las inversiones de tus referidos</p>
+                    <div class="grid sm:grid-cols-3 gap-4 mb-8"><div class="bg-surface border border-border rounded-2xl p-5 text-center"><div id="refCount" class="font-display font-bold text-3xl text-accent">0</div><div class="text-muted text-sm mt-1">Referidos activos</div></div><div class="bg-surface border border-border rounded-2xl p-5 text-center"><div id="refEarnings" class="font-display font-bold text-3xl text-gold">$0</div><div class="text-muted text-sm mt-1">Ganancias por referidos</div></div><div class="bg-surface border border-border rounded-2xl p-5 text-center"><div class="font-display font-bold text-3xl text-white">5%</div><div class="text-muted text-sm mt-1">Comision actual</div></div></div>
+                    <div class="bg-surface border border-border rounded-2xl p-6"><div class="text-muted text-sm mb-3">Tu enlace de referencia</div><div class="flex gap-3"><input type="text" id="refLink" class="form-input pl-4 flex-1" readonly><button onclick="copyRefLink()" class="shimmer-btn text-base font-semibold px-6 rounded-xl text-sm whitespace-nowrap">Copiar</button></div></div>
+                </div>
+                <!-- SETTINGS -->
+                <div id="pageSettings" class="dash-page hidden">
+                    <h2 class="font-display font-bold text-2xl text-white mb-2">Configuracion</h2><p class="text-muted text-sm mb-8">Gestiona tu cuenta</p>
+                    <div class="max-w-2xl space-y-6">
+                        <div class="bg-surface border border-border rounded-2xl p-6"><h3 class="font-display font-semibold text-white mb-4">Datos Personales</h3><div class="grid sm:grid-cols-2 gap-4"><div><label class="text-muted text-xs block mb-1.5">Nombre</label><input type="text" id="settName" class="form-input pl-4"></div><div><label class="text-muted text-xs block mb-1.5">Apellido</label><input type="text" id="settLastName" class="form-input pl-4"></div><div class="sm:col-span-2"><label class="text-muted text-xs block mb-1.5">Correo</label><input type="email" id="settEmail" class="form-input pl-4" readonly style="opacity:0.6"></div><div><label class="text-muted text-xs block mb-1.5">Telefono</label><input type="tel" id="settPhone" class="form-input pl-4"></div><div><label class="text-muted text-xs block mb-1.5">Pais</label><input type="text" id="settCountry" class="form-input pl-4"></div></div><button onclick="handleSaveProfile()" class="mt-4 shimmer-btn text-base font-semibold px-6 py-2.5 rounded-xl text-sm">Guardar Cambios</button></div>
+                        <div class="bg-surface border border-border rounded-2xl p-6"><h3 class="font-display font-semibold text-white mb-4">Seguridad</h3><div class="space-y-4"><div><label class="text-muted text-xs block mb-1.5">Contrasena actual</label><input type="password" id="settCurrPass" class="form-input pl-4" placeholder="********"></div><div class="grid sm:grid-cols-2 gap-4"><div><label class="text-muted text-xs block mb-1.5">Nueva contrasena</label><input type="password" id="settNewPass" class="form-input pl-4" placeholder="Min. 8 caracteres"></div><div><label class="text-muted text-xs block mb-1.5">Confirmar</label><input type="password" id="settConfPass" class="form-input pl-4" placeholder="Repetir"></div></div></div><button onclick="handleChangePassword()" class="mt-4 border border-accent/30 text-accent hover:bg-accent/10 font-semibold px-6 py-2.5 rounded-xl text-sm transition">Cambiar Contrasena</button></div>
+                        <div class="bg-surface border border-border rounded-2xl p-6"><h3 class="font-display font-semibold text-white mb-4">Verificacion</h3><div class="flex items-center justify-between"><div class="flex items-center gap-3"><div class="w-10 h-10 rounded-xl bg-accent/10 flex items-center justify-center"><i class="fa-solid fa-id-card text-accent"></i></div><div><div class="text-white text-sm font-medium">Cuenta de email</div><div id="emailVerified" class="text-accent text-xs">Verificada</div></div></div><i class="fa-solid fa-circle-check text-accent"></i></div></div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL: Nueva Inversion -->
+<div id="investModal" class="modal-overlay" onclick="if(event.target===this)closeModal('investModal')">
+    <div class="bg-surface border border-border rounded-2xl p-6 w-full max-w-md mx-4 animate-slide-up">
+        <div class="flex items-center justify-between mb-6"><h3 class="font-display font-bold text-lg text-white">Nueva Inversion</h3><button onclick="closeModal('investModal')" class="text-muted hover:text-white transition"><i class="fa-solid fa-xmark text-lg"></i></button></div>
+        <div class="space-y-4">
+            <div><label class="text-muted text-xs block mb-1.5">Seleccionar Fondo</label><select id="investFund" class="form-input pl-4 appearance-none cursor-pointer" onchange="updateInvestEstimate()"><option value="Fondo Tech Growth|12.4|90">Fondo Tech Growth - 12.4% anual</option><option value="Bonos Corporativos AA|5.2|120">Bonos Corporativos AA - 5.2% anual</option><option value="ETF Mercado Global|8.7|120">ETF Mercado Global - 8.7% anual</option><option value="Cripto Diversificado|22.1|100">Cripto Diversificado - 22.1% anual</option><option value="Inmuebles Comerciales|3.8|365">Inmuebles Comerciales - 3.8% anual</option></select></div>
+            <div><label class="text-muted text-xs block mb-1.5">Monto</label><div class="relative"><span class="absolute left-4 top-1/2 -translate-y-1/2 text-muted font-semibold">$</span><input type="number" id="investAmount" class="form-input pl-8" placeholder="0.00" min="100" oninput="updateInvestEstimate()"></div></div>
+            <div class="bg-base rounded-xl p-4"><div class="flex justify-between text-sm mb-2"><span class="text-muted">Rendimiento estimado</span><span class="text-accent font-semibold" id="estReturn">+$0.00</span></div><div class="flex justify-between text-sm"><span class="text-muted">Total al vencimiento</span><span class="text-white font-semibold" id="estTotal">$0.00</span></div></div>
+            <button onclick="handleNewInvestment()" id="investBtn" class="w-full shimmer-btn text-base font-bold py-3.5 rounded-xl transition">Confirmar Inversion</button>
+        </div>
+    </div>
+</div>
+
+<script>
+// ================================================================
+// SUPABASE - CONFIGURACION
+// ================================================================
+// >>> REEMPLAZA ESTOS DOS VALORES CON LOS DE TU PROYECTO SUPABASE <<<
+// Los encuentras en: Supabase Dashboard > Settings > API
+const SUPABASE_URL = 'https://TU_PROYECTO.supabase.co';
+const SUPABASE_ANON_KEY = 'TU_ANON_KEY_AQUI';
+// >>> FIN DE CONFIGURACION <<<
+
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+// Estado global de la app
+let currentUser = null;
+let userProfile = null;
+let userInvestments = [];
+let userTransactions = [];
+let mainChartInstance = null;
+let doughnutInstance = null;
+
+// Colores por fondo para las cards y gráficos
+const fundColors = {
+    'Fondo Tech Growth': { bg: 'bg-accent/10', text: 'text-accent', icon: 'fa-microchip', hex: '#00e4a0' },
+    'Bonos Corporativos AA': { bg: 'bg-gold/10', text: 'text-gold', icon: 'fa-landmark', hex: '#f5c842' },
+    'ETF Mercado Global': { bg: 'bg-sky-400/10', text: 'text-sky-400', icon: 'fa-globe', hex: '#38bdf8' },
+    'Cripto Diversificado': { bg: 'bg-violet-400/10', text: 'text-violet-400', icon: 'fa-brands fa-bitcoin', hex: '#a78bfa' },
+    'Inmuebles Comerciales': { bg: 'bg-rose-400/10', text: 'text-rose-400', icon: 'fa-building', hex: '#fb7185' }
+};
+
+const typeLabels = { deposit: 'Deposito', withdraw: 'Retiro', investment: 'Inversion', earning: 'Ganancia' };
+const typeColors = { deposit: 'bg-accent/10 text-accent', withdraw: 'bg-gold/10 text-gold', investment: 'bg-sky-400/10 text-sky-400', earning: 'bg-violet-400/10 text-violet-400' };
+const statusLabels = { pending: 'Pendiente', completed: 'Completado', rejected: 'Rechazado', active: 'Activo', cancelled: 'Cancelado' };
+const statusColors = { pending: 'bg-yellow-500/10 text-yellow-400', completed: 'bg-accent/10 text-accent', rejected: 'bg-danger/10 text-danger', active: 'bg-accent/10 text-accent', cancelled: 'bg-muted/10 text-muted' };
+
+// ================================================================
+// UTILIDADES
+// ================================================================
+function fmt(n) { return '$' + parseFloat(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+function fmtShort(n) { return '$' + parseFloat(n || 0).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 }); }
+function fmtDate(d) { if (!d) return '--'; const dt = new Date(d); return dt.toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' }); }
+function getInitials(name) { if (!name) return '--'; return name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2); }
+
+function showToast(msg, type = 'success') {
+    const t = document.getElementById('toast');
+    const m = document.getElementById('toastMsg');
+    t.className = `toast toast-${type}`;
+    t.querySelector('i').className = type === 'success' ? 'fa-solid fa-check-circle mr-2' : 'fa-solid fa-exclamation-circle mr-2';
+    m.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 4000);
+}
+
+function showModal(id) { document.getElementById(id).classList.add('show'); }
+function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+
+function setBtnLoading(btn, loading) {
+    if (loading) { btn.disabled = true; btn.dataset.origText = btn.textContent; btn.innerHTML = '<span class="spinner"></span> Procesando...'; }
+    else { btn.disabled = false; btn.textContent = btn.dataset.origText || 'Enviar'; }
+}
+
+// ================================================================
+// NAVEGACION
+// ================================================================
+function showView(view) {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    const map = { landing: 'viewLanding', auth: 'viewAuth', dashboard: 'viewDashboard' };
+    document.getElementById(map[view]).classList.add('active');
+    window.scrollTo(0, 0);
+    if (view === 'dashboard') {
+        setTimeout(() => { initDashboardCharts(); loadAllDashboardData(); }, 150);
+    }
+}
+
+function toggleMobileMenu() { document.getElementById('mobileMenu').classList.toggle('hidden'); }
+
+function switchAuthTab(tab) {
+    const lT = document.getElementById('tabLogin'), rT = document.getElementById('tabRegister');
+    const lF = document.getElementById('formLogin'), rF = document.getElementById('formRegister');
+    if (tab === 'login') { lT.classList.add('tab-active'); rT.classList.remove('tab-active'); rT.style.color = '#5e8a6e'; lF.classList.remove('hidden'); rF.classList.add('hidden'); }
+    else { rT.classList.add('tab-active'); lT.classList.remove('tab-active'); lT.style.color = '#5e8a6e'; rF.classList.remove('hidden'); lF.classList.add('hidden'); }
+}
+
+function togglePassword(btn) {
+    const inp = btn.parentElement.querySelector('input');
+    const ico = btn.querySelector('i');
+    if (inp.type === 'password') { inp.type = 'text'; ico.className = 'fa-solid fa-eye-slash text-sm'; }
+    else { inp.type = 'password'; ico.className = 'fa-solid fa-eye text-sm'; }
+}
+
+function switchDashPage(page, el) {
+    document.querySelectorAll('.dash-page').forEach(p => p.classList.add('hidden'));
+    document.getElementById('page' + page.charAt(0).toUpperCase() + page.slice(1)).classList.remove('hidden');
+    document.querySelectorAll('.sidebar-link').forEach(l => l.classList.remove('active'));
+    if (el) el.classList.add('active');
+    const titles = { overview: 'Panel General', investments: 'Mis Inversiones', deposits: 'Depositar', withdraw: 'Retirar', history: 'Historial', referrals: 'Referidos', settings: 'Configuracion' };
+    document.getElementById('dashTitle').textContent = titles[page] || 'Panel';
+    document.querySelector('.dash-sidebar').classList.remove('open');
+}
+
+function toggleDashSidebar() { document.querySelector('.dash-sidebar').classList.toggle('open'); }
+
+// Navbar scroll
+window.addEventListener('scroll', () => {
+    const nav = document.getElementById('landingNav');
+    if (!nav) return;
+    if (window.scrollY > 60) { nav.style.background = 'rgba(6,13,9,0.9)'; nav.style.backdropFilter = 'blur(20px)'; nav.style.borderBottom = '1px solid #183025'; }
+    else { nav.style.background = 'transparent'; nav.style.backdropFilter = 'none'; nav.style.borderBottom = 'none'; }
+});
+
+// ================================================================
+// AUTENTICACION CON SUPABASE
+// ================================================================
+async function handleRegister(e) {
+    e.preventDefault();
+    const name = document.getElementById('regName').value.trim();
+    const email = document.getElementById('regEmail').value.trim();
+    const phone = document.getElementById('regPhone').value.trim();
+    const pass = document.getElementById('regPass').value;
+    const confirm = document.getElementById('regConfirm').value;
+
+    if (pass.length < 8) { showToast('La contrasena debe tener al menos 8 caracteres', 'error'); return; }
+    if (pass !== confirm) { showToast('Las contrasenas no coinciden', 'error'); return; }
+
+    const btn = document.getElementById('regBtn');
+    setBtnLoading(btn, true);
+
+    const { data, error } = await sb.auth.signUp({
+        email, password: pass,
+        options: { data: { full_name: name, phone: phone } }
+    });
+
+    setBtnLoading(btn, false);
+
+    if (error) { showToast(error.message, 'error'); return; }
+
+    if (data.user && !data.session) {
+        showToast('Revisa tu correo para confirmar tu cuenta');
+    } else if (data.session) {
+        currentUser = data.user;
+        // Actualizar perfil con teléfono
+        await sb.from('profiles').update({ phone: phone || null }).eq('id', currentUser.id);
+        showToast('Cuenta creada exitosamente. Bienvenido.');
+        setTimeout(() => showView('dashboard'), 800);
+    }
+}
+
+async function handleLogin(e) {
+    e.preventDefault();
+    const email = document.getElementById('loginEmail').value.trim();
+    const pass = document.getElementById('loginPass').value;
+
+    const btn = document.getElementById('loginBtn');
+    setBtnLoading(btn, true);
+
+    const { data, error } = await sb.auth.signInWithPassword({ email, password: pass });
+
+    setBtnLoading(btn, false);
+
+    if (error) { showToast(error.message, 'error'); return; }
+
+    currentUser = data.user;
+    showToast('Bienvenido de vuelta');
+    setTimeout(() => showView('dashboard'), 600);
+}
+
+async function handleLogout() {
+    await sb.auth.signOut();
+    currentUser = null;
+    userProfile = null;
+    userInvestments = [];
+    userTransactions = [];
+    showToast('Sesion cerrada');
+    setTimeout(() => showView('landing'), 600);
+}
+
+// Verificar sesión al cargar
+async function checkSession() {
+    const { data: { session } } = await sb.auth.getSession();
+    if (session && session.user) {
+        currentUser = session.user;
+        showView('dashboard');
+    }
+}
+checkSession();
+
+// Escuchar cambios de auth
+sb.auth.onAuthStateChange((event, session) => {
+    if (event === 'SIGNED_IN' && session) currentUser = session.user;
+    else if (event === 'SIGNED_OUT') { currentUser = null; userProfile = null; }
+});
+
+// ================================================================
+// CARGAR DATOS DEL DASHBOARD DESDE SUPABASE
+// ================================================================
+async function loadAllDashboardData() {
+    if (!currentUser) return;
+
+    // Cargar perfil
+    const { data: profile } = await sb.from('profiles').select('*').eq('id', currentUser.id).single();
+    userProfile = profile;
+
+    // Cargar inversiones
+    const { data: invs } = await sb.from('investments').select('*').eq('user_id', currentUser.id).order('start_date', { ascending: false });
+    userInvestments = invs || [];
+
+    // Cargar transacciones
+    const { data: txns } = await sb.from('transactions').select('*').eq('user_id', currentUser.id).order('created_at', { ascending: false });
+    userTransactions = txns || [];
+
+    // Cargar referidos
+    const { count: refCount } = await sb.from('referrals').select('*', { count: 'exact', head: true }).eq('referrer_id', currentUser.id);
+    const { data: refData } = await sb.from('referrals').select('total_earned').eq('referrer_id', currentUser.id);
+    const refTotal = (refData || []).reduce((s, r) => s + parseFloat(r.total_earned || 0), 0);
+
+    // Renderizar todo
+    renderUserInfo(profile);
+    renderKPIs(profile, userInvestments, userTransactions);
+    renderOverviewTable(userInvestments);
+    renderInvestmentsGrid(userInvestments);
+    renderHistoryTable(userTransactions);
+    renderReferrals(refCount || 0, refTotal);
+    renderSettingsForm(profile);
+    renderDoughnutLegend(userInvestments);
+}
+
+// ================================================================
+// RENDERIZAR DATOS EN LA UI
+// ================================================================
+function renderUserInfo(profile) {
+    const name = profile?.full_name || currentUser?.email || 'Usuario';
+    document.getElementById('dashUserName').textContent = name;
+    document.getElementById('dashUserPlan').textContent = 'Plan ' + (profile?.plan || 'Starter');
+    document.getElementById('dashAvatar').textContent = getInitials(name);
+    document.getElementById('refLink').value = window.location.origin + '/?ref=' + (currentUser.id.slice(0, 8));
+}
+
+function renderKPIs(profile, investments, transactions) {
+    // Calcular totales desde los datos reales
+    const activeInv = investments.filter(i => i.status === 'active');
+    const totalInvested = activeInv.reduce((s, i) => s + parseFloat(i.amount), 0);
+    const totalEarnings = activeInv.reduce((s, i) => s + parseFloat(i.earnings || 0), 0);
+
+    // Depósitos completados menos inversiones menos retiros completados
+    const completedDeposits = transactions.filter(t => t.type === 'deposit' && t.status === 'completed').reduce((s, t) => s + parseFloat(t.amount), 0);
+    const completedWithdraws = transactions.filter(t => t.type === 'withdraw' && t.status === 'completed').reduce((s, t) => s + parseFloat(t.amount), 0);
+    const available = completedDeposits - totalInvested - completedWithdraws + totalEarnings;
+    const balance = totalInvested + totalEarnings + Math.max(0, available);
+
+    document.getElementById('kpiBalance').textContent = fmt(balance);
+    document.getElementById('kpiEarnings').textContent = '+' + fmt(totalEarnings);
+    document.getElementById('kpiActive').textContent = activeInv.length;
+    document.getElementById('kpiInvested').innerHTML = `<span class="text-muted text-xs">${fmtShort(totalInvested)} capital invertido</span>`;
+    document.getElementById('kpiAvailable').textContent = fmt(Math.max(0, available));
+
+    const pct = totalInvested > 0 ? ((totalEarnings / totalInvested) * 100).toFixed(1) : '0.0';
+    document.getElementById('kpiEarningsPct').innerHTML = `<i class="fa-solid fa-arrow-up text-accent text-xs"></i><span class="text-accent text-sm font-semibold">+${pct}%</span><span class="text-muted text-xs">desde inicio</span>`;
+    document.getElementById('kpiBalanceChange').innerHTML = `<i class="fa-solid fa-arrow-up text-accent text-xs"></i><span class="text-accent text-sm font-semibold">+${pct}%</span><span class="text-muted text-xs">rendimiento total</span>`;
+
+    // Actualizar disponible en retiro
+    document.getElementById('withdrawAvailable').textContent = fmt(Math.max(0, available));
+}
+
+function renderOverviewTable(investments) {
+    const tbody = document.getElementById('overviewInvTable');
+    const active = investments.filter(i => i.status === 'active');
+    if (active.length === 0) { tbody.innerHTML = '<tr><td colspan="6" class="py-8 text-center text-muted">No tienes inversiones activas</td></tr>'; return; }
+
+    tbody.innerHTML = active.slice(0, 5).map(inv => {
+        const fc = fundColors[inv.fund_name] || { hex: '#00e4a0', text: 'text-accent' };
+        const daysPassed = Math.max(0, Math.floor((new Date() - new Date(inv.start_date)) / 86400000));
+        const progress = Math.min(100, (daysPassed / inv.duration_days) * 100);
+        const rate = parseFloat(inv.return_rate || 0);
+        const earning = parseFloat(inv.amount) * (rate / 100) * (daysPassed / 365);
+        return `<tr>
+            <td class="py-4 pr-4 font-medium text-white">${inv.fund_name}</td>
+            <td class="py-4 pr-4">${fmt(inv.amount)}</td>
+            <td class="py-4 pr-4 ${fc.text} font-semibold">+${rate}%</td>
+            <td class="py-4 pr-4 ${fc.text} font-semibold">+${fmt(earning)}</td>
+            <td class="py-4 pr-4"><div class="w-20 bg-border rounded-full h-1.5"><div class="rounded-full h-1.5" style="width:${progress}%;background:${fc.hex}"></div></div><span class="text-muted text-xs ml-1">${Math.round(progress)}%</span></td>
+            <td class="py-4"><span class="text-xs bg-accent/10 text-accent px-2.5 py-1 rounded-full font-medium">Activo</span></td>
+        </tr>`;
+    }).join('');
+}
+
+function renderInvestmentsGrid(investments) {
+    const grid = document.getElementById('investmentsGrid');
+    const active = investments.filter(i => i.status === 'active');
+    if (active.length === 0) { grid.innerHTML = '<div class="col-span-full text-center text-muted py-12"><i class="fa-solid fa-briefcase text-4xl mb-4 block opacity-30"></i>No tienes inversiones activas.<br>Crea tu primera inversion para comenzar.</div>'; return; }
+
+    grid.innerHTML = active.map(inv => {
+        const fc = fundColors[inv.fund_name] || { bg: 'bg-accent/10', text: 'text-accent', icon: 'fa-chart-line', hex: '#00e4a0' };
+        const daysPassed = Math.max(0, Math.floor((new Date() - new Date(inv.start_date)) / 86400000));
+        const progress = Math.min(100, (daysPassed / inv.duration_days) * 100);
+        const rate = parseFloat(inv.return_rate || 0);
+        const earning = parseFloat(inv.amount) * (rate / 100) * (daysPassed / 365);
+        const isHighRisk = rate >= 15;
+        return `<div class="bg-surface border border-border rounded-2xl p-6 card-hover">
+            <div class="flex items-center gap-3 mb-4"><div class="w-10 h-10 rounded-xl ${fc.bg} flex items-center justify-center"><i class="${fc.icon} ${fc.text}"></i></div><div><div class="text-white font-semibold text-sm">${inv.fund_name}</div><div class="text-muted text-xs">${isHighRisk ? 'Alto riesgo' : rate > 8 ? 'Moderado' : 'Conservador'}</div></div></div>
+            <div class="flex items-end justify-between mb-4"><div class="font-display font-bold text-xl text-white">${fmt(inv.amount)}</div><span class="${fc.text} font-bold text-sm">+${rate}%</span></div>
+            <div class="w-full bg-border rounded-full h-1.5 mb-2"><div class="rounded-full h-1.5" style="width:${progress}%;background:${fc.hex}"></div></div>
+            <div class="flex items-center justify-between text-xs text-muted"><span>${daysPassed} / ${inv.duration_days} dias</span><span>Ganancia: +${fmt(earning)}</span></div>
+        </div>`;
+    }).join('');
+}
+
+function renderHistoryTable(transactions) {
+    const tbody = document.getElementById('historyTable');
+    if (transactions.length === 0) { tbody.innerHTML = '<tr><td colspan="5" class="p-8 text-center text-muted">No hay transacciones</td></tr>'; return; }
+
+    tbody.innerHTML = transactions.map(tx => {
+        const isCredit = tx.type === 'deposit' || tx.type === 'earning';
+        return `<tr>
+            <td class="p-4 pr-4 text-muted">${fmtDate(tx.created_at)}</td>
+            <td class="p-4 pr-4"><span class="text-xs ${typeColors[tx.type] || 'bg-muted/10 text-muted'} px-2 py-0.5 rounded-full">${typeLabels[tx.type] || tx.type}</span></td>
+            <td class="p-4 pr-4 text-white">${tx.description || '--'}</td>
+            <td class="p-4 pr-4 ${isCredit ? 'text-accent' : 'text-white'} font-semibold">${isCredit ? '+' : '-'}${fmt(tx.amount)}</td>
+            <td class="p-4"><span class="text-xs ${statusColors[tx.status] || ''} px-2 py-0.5 rounded-full">${statusLabels[tx.status] || tx.status}</span></td>
+        </tr>`;
+    }).join('');
+}
+
+function renderReferrals(count, total) {
+    document.getElementById('refCount').textContent = count;
+    document.getElementById('refEarnings').textContent = fmt(total);
+}
+
+function renderSettingsForm(profile) {
+    if (!profile) return;
+    const parts = (profile.full_name || '').split(' ');
+    document.getElementById('settName').value = parts[0] || '';
+    document.getElementById('settLastName').value = parts.slice(1).join(' ') || '';
+    document.getElementById('settEmail').value = currentUser?.email || '';
+    document.getElementById('settPhone').value = profile.phone || '';
+    document.getElementById('settCountry').value = profile.country || '';
+    document.getElementById('emailVerified').textContent = currentUser?.email_confirmed_at ? 'Verificada' : 'Sin verificar';
+    document.getElementById('emailVerified').className = currentUser?.email_confirmed_at ? 'text-accent text-xs' : 'text-yellow-400 text-xs';
+}
+
+// ================================================================
+// ACCIONES CON SUPABASE
+// ================================================================
+async function handleDeposit() {
+    const amt = parseFloat(document.getElementById('depositAmount').value);
+    if (!amt || amt < 100) { showToast('El deposito minimo es de $100', 'error'); return; }
+    if (!currentUser) return;
+
+    const activeMethod = document.querySelector('.deposit-method.border-accent');
+    const method = activeMethod ? activeMethod.dataset.method : 'bank';
+    const methodNames = { bank: 'Transferencia bancaria', crypto: 'Criptomoneda', card: 'Tarjeta de credito' };
+
+    const btn = document.getElementById('depositBtn');
+    setBtnLoading(btn, true);
+
+    const { error } = await sb.from('transactions').insert({
+        user_id: currentUser.id, type: 'deposit',
+        description: methodNames[method] || 'Deposito',
+        amount: amt, method: method, status: 'pending'
+    });
+
+    setBtnLoading(btn, false);
+
+    if (error) { showToast('Error: ' + error.message, 'error'); return; }
+    showToast(`Deposito de ${fmt(amt)} registrado. Pendiente de confirmacion.`);
+    document.getElementById('depositAmount').value = '';
+    loadAllDashboardData();
+}
+
+async function handleWithdraw() {
+    const amt = parseFloat(document.getElementById('withdrawAmount').value);
+    if (!amt || amt < 50) { showToast('El retiro minimo es de $50', 'error'); return; }
+    if (!currentUser) return;
+
+    // Verificar disponible
+    const txns = userTransactions;
+    const invs = userInvestments.filter(i => i.status === 'active');
+    const totalInvested = invs.reduce((s, i) => s + parseFloat(i.amount), 0);
+    const totalEarnings = invs.reduce((s, i) => s + parseFloat(i.earnings || 0), 0);
+    const completedDeposits = txns.filter(t => t.type === 'deposit' && t.status === 'completed').reduce((s, t) => s + parseFloat(t.amount), 0);
+    const completedWithdraws = txns.filter(t => t.type === 'withdraw' && t.status === 'completed').reduce((s, t) => s + parseFloat(t.amount), 0);
+    const available = completedDeposits - totalInvested - completedWithdraws + totalEarnings;
+
+    if (amt > available) { showToast('Monto excede el disponible para retiro', 'error'); return; }
+
+    const btn = document.getElementById('withdrawBtn');
+    setBtnLoading(btn, true);
+
+    const { error } = await sb.from('transactions').insert({
+        user_id: currentUser.id, type: 'withdraw',
+        description: 'Retiro solicitado', amount: amt,
+        method: 'bank', status: 'pending'
+    });
+
+    setBtnLoading(btn, false);
+
+    if (error) { showToast('Error: ' + error.message, 'error'); return; }
+    showToast(`Retiro de ${fmt(amt)} solicitado. Procesando en 24-48 horas.`);
+    document.getElementById('withdrawAmount').value = '';
+    loadAllDashboardData();
+}
+
+async function handleNewInvestment() {
+    const select = document.getElementById('investFund');
+    const amountInput = document.getElementById('investAmount');
+    const amount = parseFloat(amountInput.value);
+
+    if (!amount || amount < 100) { showToast('El monto minimo es $100', 'error'); return; }
+    if (!currentUser) return;
+
+    const parts = select.value.split('|');
+    const fundName = parts[0];
+    const rate = parseFloat(parts[1]);
+    const days = parseInt(parts[2]);
+
+    const endDate = new Date();
+    endDate.setDate(endDate.getDate() + days);
+
+    const btn = document.getElementById('investBtn');
+    setBtnLoading(btn, true);
+
+    // Crear inversión
+    const { data: invData, error: invErr } = await sb.from('investments').insert({
+        user_id: currentUser.id, fund_name: fundName,
+        amount: amount, return_rate: rate, earnings: 0,
+        start_date: new Date().toISOString().split('T')[0],
+        end_date: endDate.toISOString().split('T')[0],
+        duration_days: days, status: 'active'
+    }).select().single();
+
+    if (invErr) { setBtnLoading(btn, false); showToast('Error: ' + invErr.message, 'error'); return; }
+
+    // Registrar como transacción
+    await sb.from('transactions').insert({
+        user_id: currentUser.id, type: 'investment',
+        description: fundName, amount: amount, status: 'completed'
+    });
+
+    setBtnLoading(btn, false);
+    closeModal('investModal');
+    showToast(`Inversion de ${fmt(amount)} en ${fundName} creada exitosamente`);
+    amountInput.value = '';
+    loadAllDashboardData();
+}
+
+async function handleSaveProfile() {
+    if (!currentUser) return;
+    const name = document.getElementById('settName').value.trim();
+    const lastName = document.getElementById('settLastName').value.trim();
+    const phone = document.getElementById('settPhone').value.trim();
+    const country = document.getElementById('settCountry').value.trim();
+    const fullName = [name, lastName].filter(Boolean).join(' ');
+
+    const { error } = await sb.from('profiles').update({
+        full_name: fullName, phone: phone || null, country: country || null
+    }).eq('id', currentUser.id);
+
+    if (error) { showToast('Error: ' + error.message, 'error'); return; }
+    showToast('Datos actualizados correctamente');
+    loadAllDashboardData();
+}
+
+async function handleChangePassword() {
+    if (!currentUser) return;
+    const curr = document.getElementById('settCurrPass').value;
+    const newP = document.getElementById('settNewPass').value;
+    const conf = document.getElementById('settConfPass').value;
+
+    if (!curr || !newP) { showToast('Completa todos los campos', 'error'); return; }
+    if (newP.length < 8) { showToast('Minimo 8 caracteres', 'error'); return; }
+    if (newP !== conf) { showToast('Las contrasenas no coinciden', 'error'); return; }
+
+    const { error } = await sb.auth.updateUser({ password: newP });
+    if (error) { showToast('Error: ' + error.message, 'error'); return; }
+    showToast('Contrasena actualizada correctamente');
+    document.getElementById('settCurrPass').value = '';
+    document.getElementById('settNewPass').value = '';
+    document.getElementById('settConfPass').value = '';
+}
+
+function updateInvestEstimate() {
+    const select = document.getElementById('investFund');
+    const amount = parseFloat(document.getElementById('investAmount').value) || 0;
+    const parts = select.value.split('|');
+    const rate = parseFloat(parts[1]);
+    const days = parseInt(parts[2]);
+    const ret = amount * (rate / 100) * (days / 365);
+    document.getElementById('estReturn').textContent = '+' + fmt(ret);
+    document.getElementById('estTotal').textContent = fmt(amount + ret);
+}
+
+function copyRefLink() {
+    navigator.clipboard.writeText(document.getElementById('refLink').value).then(() => showToast('Enlace copiado al portapapeles'));
+}
+
+// ================================================================
+// DEPOSIT/WITHDRAW METHOD SELECTION
+// ================================================================
+document.querySelectorAll('.deposit-method').forEach(btn => {
+    btn.addEventListener('click', () => {
+        document.querySelectorAll('.deposit-method').forEach(b => { b.classList.remove('border-accent', 'border-2', 'bg-accent/10'); b.classList.add('border-border'); });
+        btn.classList.remove('border-border'); btn.classList.add('border-accent', 'border-2', 'bg-accent/10');
+        const texts = { bank: 'Sin comisiones. Acreditacion en menos de 24 horas.', crypto: 'Envia USDT (TRC-20) o BTC. Acreditacion en 10-30 minutos.', card: 'Visa/Mastercard. Acreditacion inmediata. Limite: $10,000.' };
+        document.getElementById('depositInfo').textContent = texts[btn.dataset.method] || texts.bank;
+    });
+});
+document.querySelectorAll('.withdraw-method').forEach(btn => {
+    btn.addEventListener('click', () => {
+        document.querySelectorAll('.withdraw-method').forEach(b => { b.classList.remove('border-accent', 'border-2', 'bg-accent/10'); b.classList.add('border-border'); });
+        btn.classList.remove('border-border'); btn.classList.add('border-accent', 'border-2', 'bg-accent/10');
+    });
+});
+
+// ================================================================
+// GRAFICOS CHART.JS
+// ================================================================
+function initDashboardCharts() {
+    const mainCtx = document.getElementById('mainChart');
+    const doughCtx = document.getElementById('doughnutChart');
+    if (!mainCtx || !doughCtx) return;
+
+    if (mainChartInstance) mainChartInstance.destroy();
+    if (doughnutInstance) doughnutInstance.destroy();
+
+    // Datos del gráfico principal basados en transacciones
+    const deposits = userTransactions.filter(t => t.type === 'deposit' && t.status === 'completed');
+    const labels = deposits.slice(0, 7).map((t, i) => fmtDate(t.created_at));
+    let cumulative = 0;
+    const data = deposits.slice(0, 7).map(t => { cumulative += parseFloat(t.amount); return cumulative; });
+
+    // Si no hay datos, mostrar datos de ejemplo
+    if (data.length === 0) {
+        labels.length = 0; labels.push('Lun', 'Mar', 'Mie', 'Jue', 'Vie', 'Sab', 'Dom');
+        data.length = 0; data.push(0, 0, 0, 0, 0, 0, 0);
+    }
+
+    mainChartInstance = new Chart(mainCtx, {
+        type: 'line',
+        data: { labels, datasets: [{ label: 'Portafolio', data, borderColor: '#00e4a0', backgroundColor: (ctx2) => { const g = ctx2.chart.ctx.createLinearGradient(0, 0, 0, 250); g.addColorStop(0, 'rgba(0,228,160,0.15)'); g.addColorStop(1, 'rgba(0,228,160,0.0)'); return g; }, fill: true, tension: 0.4, pointRadius: 4, pointBackgroundColor: '#00e4a0', pointBorderColor: '#0c1810', pointBorderWidth: 2, pointHoverRadius: 6, borderWidth: 2.5 }] },
+        options: { responsive: true, maintainAspectRatio: false, interaction: { intersect: false, mode: 'index' }, plugins: { legend: { display: false }, tooltip: { backgroundColor: '#0c1810', borderColor: '#183025', borderWidth: 1, titleColor: '#5e8a6e', bodyColor: '#e4ede7', bodyFont: { weight: 'bold', size: 14 }, padding: 12, cornerRadius: 10, callbacks: { label: c => '$' + c.parsed.y.toLocaleString() } } }, scales: { x: { grid: { color: 'rgba(24,48,37,0.5)' }, ticks: { color: '#5e8a6e', font: { size: 12 } } }, y: { grid: { color: 'rgba(24,48,37,0.5)' }, ticks: { color: '#5e8a6e', font: { size: 12 }, callback: v => '$' + (v >= 1000 ? (v / 1000).toFixed(0) + 'k' : v) } } } }
+    });
+
+    // Dona basada en inversiones reales
+    const fundAgg = {};
+    userInvestments.filter(i => i.status === 'active').forEach(i => {
+        fundAgg[i.fund_name] = (fundAgg[i.fund_name] || 0) + parseFloat(i.amount);
+    });
+
+    let dLabels = [], dData = [], dColors = [];
+    if (Object.keys(fundAgg).length > 0) {
+        Object.entries(fundAgg).forEach(([name, amount]) => {
+            dLabels.push(name);
+            dData.push(amount);
+            dColors.push((fundColors[name] || {}).hex || '#00e4a0');
+        });
+    } else {
+        dLabels = ['Sin inversiones']; dData = [1]; dColors = ['#183025'];
+    }
+
+    doughnutInstance = new Chart(doughCtx, {
+        type: 'doughnut',
+        data: { labels: dLabels, datasets: [{ data: dData, backgroundColor: dColors, borderColor: '#0c1810', borderWidth: 3, hoverOffset: 8 }] },
+        options: { responsive: true, maintainAspectRatio: false, cutout: '72%', plugins: { legend: { display: false }, tooltip: { backgroundColor: '#0c1810', borderColor: '#183025', borderWidth: 1, titleColor: '#5e8a6e', bodyColor: '#e4ede7', padding: 10, cornerRadius: 8, callbacks: { label: c => c.label + ': ' + fmt(c.parsed) } } } }
+    });
+}
+
+function renderDoughnutLegend(investments) {
+    const container = document.getElementById('doughnutLegend');
+    const fundAgg = {};
+    const total = investments.filter(i => i.status === 'active').reduce((s, i) => s + parseFloat(i.amount), 0);
+
+    investments.filter(i => i.status === 'active').forEach(i => {
+        fundAgg[i.fund_name] = (fundAgg[i.fund_name] || 0) + parseFloat(i.amount);
+    });
+
+    if (Object.keys(fundAgg).length === 0) { container.innerHTML = '<p class="text-muted text-sm text-center">Sin inversiones activas</p>'; return; }
+
+    container.innerHTML = Object.entries(fundAgg).map(([name, amount]) => {
+        const fc = fundColors[name] || { hex: '#00e4a0' };
+        const pct = total > 0 ? ((amount / total) * 100).toFixed(0) : 0;
+        return `<div class="flex items-center justify-between text-sm"><div class="flex items-center gap-2"><div class="w-2.5 h-2.5 rounded-full" style="background:${fc.hex}"></div><span class="text-white/80">${name}</span></div><span class="text-white font-medium">${pct}%</span></div>`;
+    }).join('');
+}
+
+const chartData = {
+    '7d': { labels: ['Lun','Mar','Mie','Jue','Vie','Sab','Dom'], data: [0,0,0,0,0,0,0] },
+    '30d': { labels: ['S1','S2','S3','S4'], data: [0,0,0,0] },
+    '90d': { labels: ['Mes 1','Mes 2','Mes 3'], data: [0,0,0] }
+};
+function updateMainChart(period) {
+    if (!mainChartInstance) return;
+    const d = chartData[period];
+    // Intentar usar datos reales si hay transacciones
+    const deps = userTransactions.filter(t => t.type === 'deposit' && t.status === 'completed');
+    if (deps.length > 0) {
+        let cum = 0;
+        d.data = deps.slice(0, d.labels.length).map(t => { cum += parseFloat(t.amount); return cum; });
+        d.labels = deps.slice(0, d.labels.length).map(t => fmtDate(t.created_at));
+    }
+    mainChartInstance.data.labels = d.labels;
+    mainChartInstance.data.datasets[0].data = d.data;
+    mainChartInstance.update('active');
+    document.querySelectorAll('.chart-period').forEach(b => { b.classList.remove('bg-accent/10', 'text-accent'); b.classList.add('text-muted'); });
+    const active = document.querySelector(`.chart-period[data-period="${period}"]`);
+    if (active) { active.classList.add('bg-accent/10', 'text-accent'); active.classList.remove('text-muted'); }
+}
+
+// ================================================================
+// HERO CANVAS - PARTICULAS
+// ================================================================
+(function() {
+    const canvas = document.getElementById('heroCanvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    let w, h, particles = [];
+    const COUNT = 70, MAX_DIST = 140;
+    function resize() { w = canvas.width = canvas.parentElement.offsetWidth; h = canvas.height = canvas.parentElement.offsetHeight; }
+    resize(); window.addEventListener('resize', resize);
+    for (let i = 0; i < COUNT; i++) particles.push({ x: Math.random() * w, y: Math.random() * h, vx: (Math.random() - 0.5) * 0.4, vy: (Math.random() - 0.5) * 0.4, r: Math.random() * 2 + 1 });
+    function draw() {
+        ctx.clearRect(0, 0, w, h);
+        for (let i = 0; i < particles.length; i++) {
+            for (let j = i + 1; j < particles.length; j++) {
+                const dx = particles[i].x - particles[j].x, dy = particles[i].y - particles[j].y, dist = Math.sqrt(dx*dx+dy*dy);
+                if (dist < MAX_DIST) { ctx.beginPath(); ctx.moveTo(particles[i].x, particles[i].y); ctx.lineTo(particles[j].x, particles[j].y); ctx.strokeStyle = `rgba(0,228,160,${(1-dist/MAX_DIST)*0.12})`; ctx.lineWidth = 0.5; ctx.stroke(); }
+            }
+        }
+        particles.forEach(p => { p.x += p.vx; p.y += p.vy; if (p.x < 0 || p.x > w) p.vx *= -1; if (p.y < 0 || p.y > h) p.vy *= -1; ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(0.5, p.r), 0, Math.PI*2); ctx.fillStyle = 'rgba(0,228,160,0.35)'; ctx.fill(); });
+        requestAnimationFrame(draw);
+    }
+    draw();
+})();
+
+// Mini chart del hero
+(function() {
+    const ctx = document.getElementById('miniChart');
+    if (!ctx) return;
+    new Chart(ctx, { type: 'line', data: { labels: ['Ene','Feb','Mar','Abr','May','Jun','Jul'], datasets: [{ data: [30,32,35,33,38,42,47.8], borderColor: '#00e4a0', backgroundColor: 'rgba(0,228,160,0.05)', fill: true, tension: 0.4, pointRadius: 0, borderWidth: 2 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { display: false }, y: { display: false } } } });
+})();
+
+// ================================================================
+// STAT COUNTERS
+// ================================================================
+function animateCounters() {
+    document.querySelectorAll('.stat-value[data-target]').forEach(el => {
+        const target = parseInt(el.dataset.target);
+        const duration = 2000, step = target / (duration / 16);
+        let current = 0;
+        const timer = setInterval(() => { current += step; if (current >= target) { current = target; clearInterval(timer); } el.textContent = Math.floor(current).toLocaleString(); }, 16);
+    });
+}
+
+// Scroll reveal + stats observer
+const revealObs = new IntersectionObserver(entries => { entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); }); }, { threshold: 0.15 });
+document.querySelectorAll('.reveal').forEach(el => revealObs.observe(el));
+
+const statsObs = new IntersectionObserver(entries => { if (entries[0].isIntersecting) { animateCounters(); statsObs.disconnect(); } }, { threshold: 0.5 });
+const statsEl = document.querySelector('.stat-value[data-target]');
+if (statsEl) statsObs.observe(statsEl.closest('section'));
+</script>
+</body>
+</html>
